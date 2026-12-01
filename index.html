@@ -21,7 +21,7 @@
   <div class="stats">
     <div><span class="lbl">Session</span><span class="val" id="stSession">0:00</span></div>
     <div><span class="lbl">In sets</span><span class="val" id="stWork">0:00</span></div>
-    <div><span class="lbl">Treadmill</span><span class="val" id="stCardio">0:00</span></div>
+    <div><span class="lbl">Cardio</span><span class="val" id="stCardio">0:00</span></div>
     <div><span class="lbl">kcal est.</span><span class="val red" id="stKcal">0</span></div>
   </div>
   <div class="progress"><div id="progFill"></div></div>
@@ -47,22 +47,17 @@
   </div>
 
   <section class="pilates">
-    <div class="kicker">The week</div>
+    <div class="kicker">The week · 5 training days + 2 full rest days</div>
     <div class="weekgrid">
-      <div><b>Mon</b>D1</div><div><b>Tue</b>D2</div><div class="pil"><b>Wed</b>Hot Pilates</div><div><b>Thu</b>D3</div><div><b>Fri</b>D4</div><div><b>Sat</b>D5</div><div class="off"><b>Sun</b>Rest</div>
+      <div><b>Mon</b>D1 Lower</div><div><b>Tue</b>D2 Upper</div><div class="pil"><b>Wed</b>D3 Hot Pilates</div><div><b>Thu</b>D4 Lower</div><div><b>Fri</b>D5 Push + KB</div><div class="off"><b>Sat</b>Rest</div><div class="off"><b>Sun</b>Rest</div>
     </div>
-    <p class="small"><b>Hot-mat Pilates → Wednesday.</b> It splits five training days into 2 + 3, lands 48 h after Monday's heavy legs and the day after an upper-body day, and isn't a heavy load on her hips the day before Thursday's glute/hamstring session. Sunday stays full rest so her core, hip flexors and legs are fresh for Monday. Runs are on Tue + Fri (never back-to-back); Mon/Thu/Sat finish with incline walks.</p>
-    <p class="small muted">Hot room tip: 500-750 ml water with electrolytes before and after; if her legs feel flat Thursday, keep Pilates gentler that week.</p>
-    <div class="row pilrow">
-      <label class="field inline">Minutes <input id="pilMin" type="number" inputmode="numeric" min="10" max="180"></label>
-      <button class="btn ghost" data-act="pilates">Log Pilates session</button>
-    </div>
-    <p id="pilMsg" class="muted small"></p>
+    <p class="small"><b>Hot-mat Pilates is Day 3 (Wednesday).</b> It sits mid-week as the low-load core and mobility day: 48 h after Monday's heavy legs, the day after upper body, and light enough on the hips to keep Thursday's glute/hamstring session strong. Runs are Tue + Fri (never back-to-back); Mon + Thu finish with incline walks. Saturday and Sunday are full rest.</p>
   </section>
 
   <section>
     <div id="weekSeg"></div>
     <div class="seg days" id="daySeg"></div>
+    <p id="weekDone" class="weekdone"></p>
     <h2 id="dayTitle" class="daytitle"></h2>
     <p id="dayText" class="muted small"></p>
   </section>
@@ -76,7 +71,7 @@
 
   <section>
     <h2>Today's work</h2>
-    <p class="muted small">Warm up: 5 min easy walk, then 1-2 light ramp-up sets on the first two moves. Tap Start when a set begins and the check when it's done; the rest timer starts itself and beeps + flashes red when it's time. Treadmill block is last.</p>
+    <p class="muted small">Warm up: 5 min easy walk, then 1-2 light ramp-up sets on the first two moves. Tap Start when a set begins and the check when it's done; the rest timer starts itself and beeps + flashes red when it's time. Treadmill block is last. On Day 3, check off the Pilates class and the recovery checklist.</p>
     <div id="exList"></div>
   </section>
 
@@ -106,16 +101,16 @@
       <label class="field">Age<input id="pfA" type="number" inputmode="numeric" min="14" max="90"></label>
     </div>
     <p id="calibText" class="small"></p>
-    <p class="muted small">How it works: resting burn from the Mifflin-St Jeor equation (female), divided by 24 = her personal kcal per MET-hour. Lifting time counts at 5.0 MET in sets and 1.75 MET between them; the treadmill block uses its own MET (5.0-8.0 depending on the week, from the Compendium of Physical Activities), timed if she uses the treadmill timer or the planned minutes if she just checks it off. Update weight as it changes. It's an estimate, not a lab number.</p>
+    <p class="muted small">How it works: resting burn from the Mifflin-St Jeor equation (female), divided by 24 = her personal kcal per MET-hour. Lifting time counts at 5.0 MET in sets and 1.75 MET between them; the treadmill block uses its own MET (5.0-8.0 depending on the week, from the Compendium of Physical Activities), and Day 3 hot-mat Pilates counts at 3.5 MET for the class minutes (plus 3.0 MET for the optional walk). Each block is timed if she uses its timer, or the planned/entered minutes if she just checks it off. Update weight as it changes. It's an estimate, not a lab number.</p>
   </section>
 
   <section>
     <h2>How the plan works</h2>
     <ul class="plain">
-      <li><b>Split:</b> D1 Glutes &amp; Quads · D2 Back, Shoulders &amp; Arms · D3 Glutes &amp; Hamstrings · D4 Push, Posture &amp; Core · D5 Full-Body Sculpt &amp; Kettlebell. Glutes 3×/week, upper body 2-3×.</li>
+      <li><b>Split (5 days):</b> D1 Mon Lower: Glutes &amp; Quads · D2 Tue Upper: Back, Shoulders &amp; Arms · D3 Wed Hot-Mat Pilates · D4 Thu Lower: Glutes &amp; Hamstrings · D5 Fri Push, Full-Body Sculpt &amp; Kettlebells. Sat + Sun full rest. Glutes are hit 3×/week (two lower days + kettlebell swings/cleans), upper body 2×, core 4×.</li>
       <li><b>Biweekly rotation:</b> exercises stay the same for each 2-week phase so Week B can beat Week A, then rotate fresh in Weeks 3, 5 and 7.</li>
-      <li><b>Progression:</b> Week A finds the weights (2-3 reps in the tank). Week B beats them; from Week 4 on the first move of each day gets an extra set.</li>
-      <li><b>Return to running:</b> W1-2 walk/jog (1 min jog : 2 min walk) → W3-4 2-3 min jogs → W5-6 5-8 min blocks up to 15 min continuous → W7-8 20-25 min continuous easy runs. If anything hurts, repeat the week.</li>
+      <li><b>Progression:</b> Week A finds the weights (2-3 reps in the tank). Week B beats them; from Week 4 on the first move of each lifting day gets an extra set.</li>
+      <li><b>Return to running:</b> Tue + Fri: W1-2 walk/jog (1 min jog : 2 min walk) → W3-4 2-3 min jogs → W5-6 5-8 min blocks up to 15 min continuous → W7-8 20-25 min continuous easy runs. If anything hurts, repeat the week.</li>
       <li><b>Her banned move stays banned:</b> no box or bench climbing anywhere. Single-leg work comes from split squats, reverse and curtsy lunges, and single-leg hip thrusts and RDLs.</li>
     </ul>
     <div class="note"><b>Fat loss + toned muscle:</b> a modest deficit of about 300-500 kcal/day below maintenance, roughly 110-140 g protein a day (0.8-1 g per lb of body weight), and 7+ hours of sleep. Expect about 0.5-1 lb a week down while strength goes up. General guidance, not medical advice.</div>

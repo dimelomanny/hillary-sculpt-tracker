@@ -1,6 +1,6 @@
 # SCULPT // Hillary
 
-Hillary's free, offline-capable workout tracker (installable web app): an 8-week sculpt + return-to-running program with 5 training days a week (Glutes & Quads, Back/Shoulders/Arms, Glutes & Hamstrings, Push/Posture/Core, Full-Body Kettlebell Sculpt), each finishing with a progressive treadmill block. Exercises rotate every two weeks (4 phases). Hot-mat Pilates is set for Wednesday.
+Hillary's free, offline-capable workout tracker (installable web app): an 8-week sculpt + return-to-running program with 5 training days a week (Lower: Glutes & Quads, Upper: Back/Shoulders/Arms, Hot-Mat Pilates, Lower: Glutes & Hamstrings, Push + Full-Body Kettlebell Sculpt); lifting days finish with a progressive treadmill block. Exercises rotate every two weeks (4 phases). Hot-mat Pilates is built in as Day 3 (Wednesday): 5 training days + Sat/Sun full rest.
 
 Equipment: Smith machine, dumbbells, cable machine, flat/incline bench, treadmill, chest press machine, leg extension and leg curl machines, front/rear fly machine, kettlebells, lever row machine. No box or bench climbing moves anywhere (her call).
 

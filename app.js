@@ -1,6 +1,7 @@
 (() => {
   "use strict";
   const KEY = "hillary-sculpt-v1";
+  const LAYOUT = 2; // v2: Pilates is Day 3 inside the 5-day week
   // MET values (Compendium of Physical Activities): working sets ~5.0, rest/between-set time ~1.75
   const WORK_MET = 5.0, REST_MET = 1.75, PILATES_MET = 3.5;
   const EMPTY_SESSION = { running: false, accMs: 0, startAt: 0, workMs: 0, restMs: 0 };
@@ -9,7 +10,7 @@
 
   let S = {
     week: 1, day: 1, profile: { ...PROFILE_DEFAULT }, logs: {}, history: [], last: {},
-    session: { ...EMPTY_SESSION }, active: null, rest: null, cardioActive: null, pilatesMin: "60",
+    session: { ...EMPTY_SESSION }, active: null, rest: null, cardioActive: null, doneDays: {},
   };
   let focus = -1, confirmReset = false, confirmClear = false;
 
@@ -19,6 +20,13 @@
       if (raw) S = Object.assign(S, JSON.parse(raw));
     } catch (e) { console.warn("load failed", e); }
     S.profile = Object.assign({ ...PROFILE_DEFAULT }, S.profile || {});
+    if (S.layout !== LAYOUT) {
+      // Day layout changed (old D3-D5 moved). Keep history, "last time" numbers and profile; clear only unfinished in-progress day logs.
+      S.logs = {}; S.session = { ...EMPTY_SESSION }; S.active = null; S.rest = null; S.cardioActive = null;
+      S.layout = LAYOUT; delete S.pilatesMin;
+      save();
+    }
+    if (!S.doneDays || typeof S.doneDays !== "object") S.doneDays = {};
     if (!Number.isInteger(S.week) || S.week < 1 || S.week > 8) S.week = 1;
     if (!Number.isInteger(S.day) || S.day < 1 || S.day > DAYS.length) S.day = 1;
   }
@@ -38,7 +46,13 @@
   const slots = () => PLAN[phaseOf(S.week)][D()];
   const prefix = () => `${S.week}-${S.day}-`;
   const cardioKey = () => `${prefix()}cardio`;
-  const cardio = () => cardioFor(S.week, D());
+  const isPil = () => D() === PILATES_DAY;
+  const pilKey = (i) => `${prefix()}pil-${i}`;
+  // On the Pilates day the "block" is the class itself (timer + check + minutes), on other days the treadmill block
+  const cardio = () => isPil()
+    ? { kind: "pilates", title: "Hot-Mat Pilates Class", min: Math.max(10, Math.min(120, Number(logOf(cardioKey()).m) || 60)), met: PILATES_MET,
+        steps: ["45-60 min hot-mat class (studio or follow-along video)", "Breathe through the heat; take child's pose whenever you need it", "Log the real class length in minutes below"] }
+    : cardioFor(S.week, D());
   const logOf = (k) => S.logs[k] || { done: false, w: "", r: "", dur: 0 };
 
   // ---- Calories: Mifflin-St Jeor BMR -> kcal per MET-hour, personalised to her age/height/weight/sex ----
@@ -140,10 +154,12 @@
     const work = S.session.workMs + (S.active ? now - S.active.startAt : 0);
     const rest = S.session.restMs + (S.rest ? now - S.rest.startAt : 0);
     const cMs = cardioMs(now);
-    const restOther = Math.max(0, sess - work - cMs);
+    let xMs = 0, xKcal = 0;
     const f = kcalPerMetHour();
+    if (isPil()) PILATES_CHECK.forEach((it, i) => { if (it.met && logOf(pilKey(i)).done) { xMs += it.min * 60000; xKcal += f * it.met * it.min / 60; } });
+    const restOther = Math.max(0, sess - work - cMs - xMs);
     const liftKcal = f * (WORK_MET * work + REST_MET * restOther) / 3600000;
-    const cardioKcal = f * cardio().met * cMs / 3600000;
+    const cardioKcal = f * cardio().met * cMs / 3600000 + xKcal;
     return { sess, work, rest, cMs, liftKcal, cardioKcal, kcal: liftKcal + cardioKcal };
   }
   function counts() {
@@ -156,7 +172,9 @@
       }
     });
     const cDone = logOf(cardioKey()).done;
-    return { total: total + 1, done: done + (cDone ? 1 : 0), sets: done, setTotal: total, cDone, vol };
+    let req = 0, reqDone = 0;
+    if (isPil()) PILATES_CHECK.forEach((it, i) => { if (it.req) { req++; if (logOf(pilKey(i)).done) reqDone++; } });
+    return { total: total + 1 + req, done: done + (cDone ? 1 : 0) + reqDone, sets: done, setTotal: total, req, reqDone, cDone, vol };
   }
   function finish() {
     const c = counts(); if (!c.done) return;
@@ -169,33 +187,28 @@
       }
       if (parts.length) S.last[sl[0]] = `${parts.join(", ")} (W${S.week})`;
     });
+    S.doneDays[`${S.week}-${S.day}`] = true;
     S.history.unshift({ date: new Date().toLocaleDateString(), ts: now, label: `W${S.week} D${S.day} ${DAYS[D()].short}`,
-      sets: `${c.sets}/${c.setTotal}`, cardio: c.cDone ? `${Math.round(t.cMs / 60000)}m` : "—", volume: Math.round(c.vol),
+      sets: isPil() ? `${c.reqDone}/${c.req} ✓` : `${c.sets}/${c.setTotal}`, cardio: c.cDone ? `${Math.round(t.cMs / 60000)}m` : "—", volume: Math.round(c.vol),
       mins: Math.round(Math.max(t.sess, t.cMs) / 60000), kcal: Math.round(t.kcal) });
     clearDay(); save(); renderAll();
   }
-  function logPilates() {
-    const m = Math.max(1, Math.min(180, Number(S.pilatesMin) || 60));
-    const kcal = Math.round(kcalPerMetHour() * PILATES_MET * m / 60);
-    S.history.unshift({ date: new Date().toLocaleDateString(), ts: Date.now(), label: "Hot-Mat Pilates", sets: "—", cardio: "—", volume: 0, mins: m, kcal });
-    save(); renderHistory();
-    $("pilMsg").textContent = `Logged ${m} min of hot-mat Pilates (~${kcal} kcal). Hydrate + electrolytes.`;
-  }
-
   // ---- Rendering ----
   function renderSelectors() {
     $("weekSeg").innerHTML = PHASES.map((ph) => `<div class="weekblock"><span class="wblabel">${ph.name} <em>${ph.sub}</em></span><div class="seg">${
       ph.weeks.map((w) => `<button data-act="week" data-v="${w}" class="${S.week === w ? "on" : ""}">Week ${w}</button>`).join("")}</div></div>`).join("");
-    $("daySeg").innerHTML = DAYS.map((d, i) => `<button data-act="day" data-v="${i + 1}" class="${S.day === i + 1 ? "on" : ""}"><small>${WEEKDAY[i]} · D${i + 1}</small>${d.short}</button>`).join("");
+    $("daySeg").innerHTML = DAYS.map((d, i) => `<button data-act="day" data-v="${i + 1}" class="${S.day === i + 1 ? "on" : ""} ${S.doneDays[`${S.week}-${i + 1}`] ? "logged" : ""} ${d.pilates ? "pilbtn" : ""}"><small>${WEEKDAY[i]} · D${i + 1}</small>${d.short}</button>`).join("");
+    const nDone = DAYS.filter((d, i) => S.doneDays[`${S.week}-${i + 1}`]).length;
+    $("weekDone").innerHTML = `Week ${S.week}: <b>${nDone} / 5</b> training days logged · Sat + Sun full rest`;
     $("dayTitle").textContent = DAYS[D()].name;
-    $("dayText").textContent = `${DAYS[D()].focus}. ${WEEK_NOTE[S.week - 1]}`;
+    $("dayText").textContent = `${DAYS[D()].focus}. ${isPil() ? PILATES_NOTE[S.week - 1] : WEEK_NOTE[S.week - 1]}`;
     $("pfW").value = S.profile.weightLb; $("pfH").value = S.profile.heightIn; $("pfA").value = S.profile.age;
-    $("pilMin").value = S.pilatesMin;
   }
   function renderMap() {
     let prim = [], sec = [];
     const sl = slots();
-    if (focus >= 0 && focus < sl.length) { prim = LIB[sl[focus][0]].p; sec = LIB[sl[focus][0]].s; }
+    if (isPil()) { prim = ["abs", "obliques", "glutes"]; sec = ["abductors", "adductors", "lowerBack", "upperBack", "hamstrings"]; }
+    else if (focus >= 0 && focus < sl.length) { prim = LIB[sl[focus][0]].p; sec = LIB[sl[focus][0]].s; }
     else {
       sl.forEach((s) => LIB[s[0]].p.forEach((m) => { if (!prim.includes(m)) prim.push(m); }));
       sl.forEach((s) => LIB[s[0]].s.forEach((m) => { if (!prim.includes(m) && !sec.includes(m)) sec.push(m); }));
@@ -207,21 +220,27 @@
       return `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${c}"${glow}><title>${MUSCLE_NAME[m]}</title></ellipse>`;
     }).join("");
     $("bodyMap").innerHTML = `<svg viewBox="0 0 280 262" role="img" aria-label="Muscles worked"><defs><filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><g fill="#111116" stroke="#3a1520">${fig(0)}${fig(140)}</g>${shapes}<text x="70" y="256" text-anchor="middle" fill="#8b8b96" font-size="10" letter-spacing="2">FRONT</text><text x="210" y="256" text-anchor="middle" fill="#8b8b96" font-size="10" letter-spacing="2">BACK</text></svg>`;
-    $("mapText").textContent = focus >= 0 && focus < sl.length ? `Showing ${LIB[sl[focus][0]].n}. Tap "Show on map" again to see the whole day.` : `Showing all of today's ${DAYS[D()].name} session. Tap "Show on map" on an exercise to see just that move.`;
+    $("mapText").textContent = isPil() ? "Hot-mat Pilates: deep core, obliques and glutes, with hips, back and posture muscles assisting." : focus >= 0 && focus < sl.length ? `Showing ${LIB[sl[focus][0]].n}. Tap "Show on map" again to see the whole day.` : `Showing all of today's ${DAYS[D()].name} session. Tap "Show on map" on an exercise to see just that move.`;
   }
   function renderCardio(now) {
     const c = cardio(), k = cardioKey(), lg = logOf(k), act = S.cardioActive && S.cardioActive.key === k;
     const timed = (lg.dur || 0) + (act ? now - S.cardioActive.startAt : 0);
-    return `<div class="ex cardio ${lg.done ? "done" : ""}">
-      <div class="kicker">${c.kind === "run" ? "Return to running" : "Treadmill engine"} · finish strong</div>
-      <div class="name">${slots().length + 1}. Treadmill: ${esc(c.title)}</div>
-      <div class="meta">${c.min} min · ~${c.met.toFixed(1)} MET · ${c.kind === "run" ? "run day" : "incline-walk day (legs recover, fat burns)"}</div>
+    const pil = c.kind === "pilates";
+    return `<div class="ex cardio ${pil ? "pilcard" : ""} ${lg.done ? "done" : ""}">
+      <div class="kicker">${pil ? "Day 3 · Wednesday · the burn" : (c.kind === "run" ? "Run rebuild" : "Treadmill engine") + " · finish strong"}</div>
+      <div class="name">${pil ? "1. " + esc(c.title) : `${slots().length + 1}. Treadmill: ${esc(c.title)}`}</div>
+      <div class="meta">${c.min} min · ~${c.met.toFixed(1)} MET · ${pil ? "core, hips, posture — low joint load" : c.kind === "run" ? "run day" : "incline-walk day (legs recover, fat burns)"}</div>
       <ul class="steps">${c.steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>
-      <div class="cue">${c.kind === "run" ? "Easy = you can talk in full sentences. If anything aches past 3/10 or the next morning, repeat this week instead of moving on." : "No hanging on the rails — the posture is the point."}</div>
+      ${pil ? `<label class="field inline">Class minutes <input type="number" inputmode="numeric" min="10" max="120" data-key="${k}" data-f="m" value="${esc(lg.m || 60)}"></label>` : ""}
+      <div class="cue">${pil ? "Use the timer during class, or just check it off — the minutes above are used for the calorie estimate." : c.kind === "run" ? "Easy = you can talk in full sentences. If anything aches past 3/10 or the next morning, repeat this week instead of moving on." : "No hanging on the rails — the posture is the point."}</div>
       <div class="row cardiorow">
-        <button class="btn timebtn ${act ? "running" : ""}" data-act="cardio" ${act ? 'data-clive="1"' : ""}>${act ? "Pause " + fmt(timed) : timed > 0 ? "Resume " + fmt(timed) : "Start treadmill timer"}</button>
+        <button class="btn timebtn ${act ? "running" : ""}" data-act="cardio" ${act ? 'data-clive="1"' : ""}>${act ? "Pause " + fmt(timed) : timed > 0 ? "Resume " + fmt(timed) : pil ? "Start class timer" : "Start treadmill timer"}</button>
         <button class="btn check ${lg.done ? "on" : ""}" data-act="cardioCheck" aria-label="${lg.done ? "Undo cardio" : "Complete cardio"}">${lg.done ? "✓" : ""}</button>
-      </div></div>`;
+      </div></div>${pil ? renderPilCheck() : ""}`;
+  }
+  function renderPilCheck() {
+    return `<div class="ex pilcheck"><div class="kicker">Hydration + mobility checklist</div><div class="name">2. Recover like it's your job</div>
+      ${PILATES_CHECK.map((it, i) => { const d = logOf(pilKey(i)).done; return `<button class="checkitem ${d ? "on" : ""}" data-act="pilCheck" data-i="${i}"><span class="box">${d ? "✓" : ""}</span><span>${esc(it.t)}${it.req ? "" : ` <em>(~${Math.round(kcalPerMetHour() * it.met * it.min / 60)} kcal)</em>`}</span></button>`; }).join("")}</div>`;
   }
   function renderExercises() {
     const now = Date.now();
@@ -254,13 +273,13 @@
   function renderProgress() {
     const c = counts(), pct = c.total ? Math.round(c.done / c.total * 100) : 0;
     $("progFill").style.width = pct + "%";
-    $("progText").textContent = `${c.sets} of ${c.setTotal} sets · treadmill ${c.cDone ? "✓" : "—"}`;
+    $("progText").textContent = isPil() ? `Pilates class ${c.cDone ? "✓" : "—"} · checklist ${c.reqDone} of ${c.req}` : `${c.sets} of ${c.setTotal} sets · treadmill ${c.cDone ? "✓" : "—"}`;
     $("progPct").textContent = pct + "%";
     $("btnFinish").disabled = c.done === 0;
   }
   function renderHistory() {
     if (!S.history.length) { $("histWrap").innerHTML = `<p class="muted small">Finished sessions show up here after you tap Finish &amp; log.</p>`; return; }
-    $("histWrap").innerHTML = `<div class="tablewrap"><table><thead><tr><th>Session</th><th>Date</th><th>Sets</th><th>Tread</th><th>Vol (lb)</th><th>Min</th><th>kcal</th></tr></thead><tbody>${
+    $("histWrap").innerHTML = `<div class="tablewrap"><table><thead><tr><th>Session</th><th>Date</th><th>Sets</th><th>Cardio</th><th>Vol (lb)</th><th>Min</th><th>kcal</th></tr></thead><tbody>${
       S.history.map((h) => `<tr><td>${esc(h.label)}</td><td>${esc(h.date)}</td><td>${esc(h.sets)}</td><td>${esc(h.cardio || "—")}</td><td>${Number(h.volume || 0).toLocaleString()}</td><td>${esc(h.mins)}</td><td>${esc(h.kcal)}</td></tr>`).join("")}</tbody></table></div>`;
   }
   function renderVolume() {
@@ -277,7 +296,7 @@
   }
   function renderCalib() {
     const f = kcalPerMetHour();
-    $("calibText").textContent = `Calibrated for ${S.profile.age} y, ${S.profile.heightIn} in, ${S.profile.weightLb} lb (female): resting burn ≈ ${Math.round(f * 24)} kcal/day, so 1 MET ≈ ${Math.round(f)} kcal/hour for you. Today's treadmill block ≈ ${Math.round(f * cardio().met * cardio().min / 60)} kcal.`;
+    $("calibText").textContent = `Calibrated for ${S.profile.age} y, ${S.profile.heightIn} in, ${S.profile.weightLb} lb (female): resting burn ≈ ${Math.round(f * 24)} kcal/day, so 1 MET ≈ ${Math.round(f)} kcal/hour for you. Today's ${isPil() ? "Pilates class" : "treadmill block"} ≈ ${Math.round(f * cardio().met * cardio().min / 60)} kcal.`;
   }
   function renderAll() { renderSelectors(); renderMap(); renderExercises(); renderProgress(); renderHistory(); renderVolume(); renderCalib(); tick(); }
 
@@ -299,7 +318,7 @@
     } else rb.classList.add("hidden");
     const an = $("activeNote");
     if (S.active && !S.rest) { an.classList.remove("hidden"); an.textContent = `Set in progress: ${fmt(now - S.active.startAt)}. Tap the check when you finish it.`; }
-    else if (S.cardioActive) { an.classList.remove("hidden"); an.textContent = `Treadmill running: ${fmt(t.cMs)} of ${cardio().min}:00.`; }
+    else if (S.cardioActive) { an.classList.remove("hidden"); an.textContent = `${isPil() ? "Class" : "Treadmill"} running: ${fmt(t.cMs)} of ${cardio().min}:00.`; }
     else an.classList.add("hidden");
     document.querySelectorAll('[data-live="1"]').forEach((b) => { if (S.active) b.textContent = fmt(now - S.active.startAt); });
     document.querySelectorAll('[data-clive="1"]').forEach((b) => { if (S.cardioActive) b.textContent = "Pause " + fmt((logOf(S.cardioActive.key).dur || 0) + now - S.cardioActive.startAt); });
@@ -351,7 +370,7 @@
       case "skipRest": closeRest(Date.now()); save(); tick(); break;
       case "rest30": if (S.rest) { S.rest.target += 30; S.rest.alerted = false; save(); tick(); } break;
       case "finish": finish(); break;
-      case "pilates": logPilates(); break;
+      case "pilCheck": { const k = pilKey(Number(b.dataset.i)), cur = logOf(k); S.logs[k] = { ...cur, done: !cur.done }; save(); renderExercises(); renderProgress(); renderCalib(); tick(); break; }
       case "reset": if (confirmReset) { clearDay(); confirmReset = false; save(); renderAll(); } else { confirmReset = true; } break;
       case "clearHist": if (confirmClear) { S.history = []; S.last = {}; confirmClear = false; save(); renderAll(); } else { confirmClear = true; } break;
       case "export": exportData(); break;
@@ -363,9 +382,9 @@
   $("exList").addEventListener("input", (e) => {
     const el = e.target; if (!el.dataset || !el.dataset.key) return;
     const cur = logOf(el.dataset.key); cur[el.dataset.f] = el.value; S.logs[el.dataset.key] = cur; save();
+    if (el.dataset.f === "m") { renderCalib(); tick(); }
   });
   [["pfW", "weightLb"], ["pfH", "heightIn"], ["pfA", "age"]].forEach(([id, f]) => $(id).addEventListener("input", (e) => { S.profile[f] = e.target.value; save(); renderCalib(); tick(); }));
-  $("pilMin").addEventListener("input", (e) => { S.pilatesMin = e.target.value; save(); });
   $("importFile").addEventListener("change", (e) => { if (e.target.files[0]) importData(e.target.files[0]); e.target.value = ""; });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
 

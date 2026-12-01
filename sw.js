@@ -1,4 +1,4 @@
-const CACHE = "hillary-sculpt-v1";
+const CACHE = "hillary-sculpt-v2";
 const ASSETS = ["./", "./index.html", "./styles.css", "./data.js", "./app.js", "./manifest.webmanifest",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/maskable-512.png", "./icons/apple-touch-icon.png"];
 self.addEventListener("install", (e) => {

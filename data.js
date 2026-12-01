@@ -89,14 +89,30 @@ const LIB = {
 };
 
 const DAYS = [
-  { name: "Glutes & Quads", short: "Glute/Quad", focus: "Glutes, quads, inner and outer thighs + incline walk" },
-  { name: "Back, Shoulders & Arms", short: "Back/Arms", focus: "Upper back, lats, delts, arms + run intervals" },
-  { name: "Glutes & Hamstrings", short: "Glute/Ham", focus: "Glutes, hamstrings, posterior chain + incline walk" },
-  { name: "Push, Posture & Core", short: "Push/Core", focus: "Chest, shoulders, triceps, rear delts, core + run intervals" },
-  { name: "Full-Body Sculpt & KB", short: "Full Body", focus: "Total body + kettlebell conditioning + incline walk" },
+  { name: "Lower: Glutes & Quads", short: "Glute/Quad", focus: "Glutes, quads, inner and outer thighs + incline walk" },
+  { name: "Upper: Back, Shoulders & Arms", short: "Back/Arms", focus: "Upper back, lats, delts, arms + run rebuild" },
+  { name: "Hot-Mat Pilates", short: "Pilates", focus: "45-60 min hot-mat class + hydration and mobility checklist. Core, hips and posture, low joint load", pilates: true },
+  { name: "Lower: Glutes & Hamstrings", short: "Glute/Ham", focus: "Glutes, hamstrings, posterior chain + incline walk" },
+  { name: "Push, Full-Body Sculpt & KB", short: "Push/KB", focus: "Chest, shoulders, posture, core + kettlebell conditioning + run rebuild" },
 ];
-const WEEKDAY = ["Mon", "Tue", "Thu", "Fri", "Sat"]; // Wed = hot-mat Pilates, Sun = full rest
-
+const WEEKDAY = ["Mon", "Tue", "Wed", "Thu", "Fri"]; // Sat + Sun = full rest
+const PILATES_DAY = 2; // day index (D3)
+const PILATES_CHECK = [
+  { t: "Pre-hydrate: 500-750 ml water + electrolytes 1-2 h before class", req: true },
+  { t: "After class: 500 ml+ water with electrolytes and a protein-forward meal (25-35 g)", req: true },
+  { t: "5-min mobility cooldown: couch stretch, 90/90 hips, open books (T-spine)", req: true },
+  { t: "Optional: 10-15 min easy flat walk (2.8-3.0 mph) or gentle stretch later in the day", req: false, met: 3.0, min: 15 },
+];
+const PILATES_NOTE = [
+  "Phase 1: learn the class flow; stay at your own pace in the heat, breaks are fine.",
+  "Phase 1: same class, focus on breathing and pelvic control.",
+  "Phase 2: hold the long holds a little longer; keep the low back glued on ab work.",
+  "Phase 2: add the harder variations you skipped in week 3.",
+  "Phase 3: quality over intensity — Thursday's glute/hamstring day is tomorrow.",
+  "Phase 3: full class, full effort on core sequences.",
+  "Phase 4: strongest week — challenge the side-lying and bridge series.",
+  "Phase 4: peak week. Keep hydration perfect; you're running 25 min on Friday.",
+];
 const PHASES = [
   { name: "Phase 1", sub: "Foundation", weeks: [1, 2] },
   { name: "Phase 2", sub: "Build", weeks: [3, 4] },
@@ -107,7 +123,7 @@ const WEEK_NOTE = [
   "Phase 1, week A: learn the moves and log your starting weights. Stop each set 2-3 reps short of failure.",
   "Phase 1, week B: same exercises — beat Week 1 by one rep or a little weight on each lift (1-2 reps in the tank).",
   "Phase 2, week A: fresh exercises. Find working weights at 2-3 reps in the tank.",
-  "Phase 2, week B: beat Week 3. First lift of each day gets an extra set.",
+  "Phase 2, week B: beat Week 3. First lift of each lifting day gets an extra set.",
   "Phase 3, week A: new rotation, shorter rests on isolation moves. 2 reps in the tank.",
   "Phase 3, week B: beat Week 5. First lift gets an extra set.",
   "Phase 4, week A: final rotation, strongest version of you. 1-2 reps in the tank.",
@@ -119,35 +135,35 @@ const PLAN = [
   [ // Phase 1 — Foundation (weeks 1-2)
     [["smSquat", 4, "8-10"], ["smHipThrust", 4, "10-12"], ["dbRevLunge", 3, "10 / leg"], ["legExt", 3, "12-15"], ["cabAbduct", 3, "15 / leg"], ["deadBug", 3, "8 / side"]],
     [["kneelPulldown", 4, "10-12"], ["leverRow", 3, "10-12"], ["dbOHP", 3, "10-12"], ["dbLat", 3, "12-15"], ["rearFlyMachine", 3, "15"], ["dbCurl", 3, "10-12"], ["cabPushdown", 3, "12-15"]],
+    [], // D3 = Hot-Mat Pilates (see PILATES_CHECK)
     [["smRDL", 4, "8-10"], ["dbHipThrust", 3, "12"], ["legCurl", 3, "10-12"], ["dbCurtsy", 3, "10 / leg"], ["cabKickback", 3, "12-15 / leg"], ["smCalf", 3, "12-15"]],
-    [["chestPress", 4, "10-12"], ["dbInc", 3, "10-12"], ["pecDeck", 3, "12-15"], ["cabFacePull", 3, "15"], ["cabOHExt", 3, "12-15"], ["cabPallof", 3, "10 / side"], ["benchLegRaise", 3, "10-12"]],
-    [["kbSwing", 4, "15"], ["dbGoblet", 3, "12"], ["smInvRow", 3, "8-12"], ["kbPress", 3, "8 / arm"], ["kbRDL", 3, "12"], ["kbFinisher", 6, "EMOM"]],
+    [["chestPress", 4, "10-12"], ["kbSwing", 4, "15"], ["smInvRow", 3, "8-12"], ["pecDeck", 3, "12-15"], ["cabFacePull", 3, "15"], ["cabPallof", 3, "10 / side"], ["kbFinisher", 5, "EMOM"]],
   ],
   [ // Phase 2 — Build (weeks 3-4)
     [["smSumoSquat", 4, "8-10"], ["dbBSS", 3, "8-10 / leg"], ["smHipThrust", 3, "8-10"], ["legExtSA", 3, "12 / leg"], ["kbSumoSquat", 3, "15"], ["cabCrunch", 3, "12-15"]],
     [["leverRowSA", 4, "10 / arm"], ["saPulldown", 3, "10-12 / arm"], ["dbArnold", 3, "10"], ["cabLat", 3, "12-15 / arm"], ["cabFacePull", 3, "15"], ["dbHammer", 3, "10-12"], ["dbTriKick", 3, "12 / arm"]],
+    [], // D3 = Hot-Mat Pilates (see PILATES_CHECK)
     [["dbRDL", 4, "10"], ["slHipThrust", 3, "10-12 / leg"], ["legCurlSA", 3, "10-12 / leg"], ["cabPullThrough", 3, "12-15"], ["cabAbduct", 3, "15 / leg"], ["smCalf", 3, "15"]],
-    [["smInc", 4, "8-10"], ["chestPress", 3, "10-12"], ["cableLH", 3, "12-15 / arm"], ["rearFlyMachine", 3, "15"], ["cabPushdown", 3, "12-15"], ["cabWoodchop", 3, "12 / side"], ["sidePlank", 2, "30s / side"]],
-    [["kbClean", 3, "8 / arm"], ["kbGobletRev", 3, "10 / leg"], ["dbRow", 3, "10-12 / arm"], ["smPushUp", 3, "8-12"], ["kbSumoDL", 3, "12"], ["kbFinisher2", 4, "rounds"]],
+    [["smInc", 4, "8-10"], ["kbClean", 3, "8 / arm"], ["dbRow", 3, "10-12 / arm"], ["cableLH", 3, "12-15 / arm"], ["rearFlyMachine", 3, "15"], ["cabWoodchop", 3, "12 / side"], ["kbFinisher2", 4, "rounds"]],
   ],
   [ // Phase 3 — Sculpt (weeks 5-6)
     [["smSquat", 4, "6-8"], ["smRevLunge", 3, "8-10 / leg"], ["dbHipThrust", 3, "12-15"], ["legExt", 3, "12-15"], ["dbCurtsy", 3, "10 / leg"], ["deadBug", 3, "10 / side"]],
     [["leverRow", 4, "8-10"], ["kneelPulldown", 3, "10-12"], ["dbOHP", 3, "8-10"], ["dbLat", 4, "12-15"], ["dbYRaise", 3, "12"], ["dbInclineCurl", 3, "10-12"], ["dbSkull", 3, "10-12"]],
+    [], // D3 = Hot-Mat Pilates (see PILATES_CHECK)
     [["smRDL", 4, "6-8"], ["smHipThrust", 4, "8-10"], ["legCurl", 3, "10-12"], ["slRDL", 3, "10 / leg"], ["cabKickback", 3, "15 / leg"], ["smCalf", 3, "12"]],
-    [["dbFlat", 4, "8-10"], ["chestPressSA", 3, "10 / arm"], ["pecDeck", 3, "12-15"], ["cabFacePull", 3, "15"], ["cabOHExt", 3, "12"], ["cabPallof", 3, "12 / side"], ["cabCrunch", 3, "12-15"]],
-    [["kbSwing", 5, "15"], ["dbThruster", 3, "10"], ["leverRowSA", 3, "10 / arm"], ["kbHalo", 2, "8 / dir"], ["kbGobletRev", 3, "10 / leg"], ["kbFinisher", 8, "EMOM"]],
+    [["dbFlat", 4, "8-10"], ["kbSwing", 4, "15"], ["leverRowSA", 3, "10 / arm"], ["pecDeck", 3, "12-15"], ["cabFacePull", 3, "15"], ["cabPallof", 3, "12 / side"], ["kbFinisher", 6, "EMOM"]],
   ],
   [ // Phase 4 — Peak (weeks 7-8)
     [["smSumoSquat", 4, "6-8"], ["smBSS", 3, "8 / leg"], ["smHipThrust", 4, "8-10"], ["smSplitSquat", 2, "10 / leg"], ["legExtSA", 3, "12 / leg"], ["benchLegRaise", 3, "12-15"]],
     [["saPulldown", 4, "10 / arm"], ["dbCSRow", 3, "10-12"], ["kbPress", 3, "8 / arm"], ["cabLat", 4, "12-15 / arm"], ["rearFlyMachine", 3, "15-20"], ["cabCurl", 3, "10-12"], ["cabPushdown", 3, "12-15"]],
+    [], // D3 = Hot-Mat Pilates (see PILATES_CHECK)
     [["dbRDL", 4, "8"], ["slHipThrust", 3, "12 / leg"], ["legCurlSA", 3, "10 / leg"], ["kbSumoDL", 3, "12"], ["cabAbduct", 3, "15-20 / leg"], ["deadBug", 3, "10 / side"]],
-    [["chestPress", 4, "8-10"], ["dbInc", 3, "8-10"], ["cableLH", 3, "12-15 / arm"], ["dbYRaise", 3, "12"], ["dbTriKick", 3, "12 / arm"], ["cabWoodchop", 3, "12 / side"], ["kbSuitcase", 3, "30s / side"]],
-    [["kbClean", 4, "8 / arm"], ["dbGoblet", 3, "12"], ["seatedCabRow", 3, "10-12"], ["smPushUp", 3, "10-12"], ["kbRDL", 3, "12"], ["kbFinisher2", 5, "rounds"]],
+    [["chestPress", 4, "8-10"], ["kbClean", 4, "8 / arm"], ["seatedCabRow", 3, "10-12"], ["cableLH", 3, "12-15 / arm"], ["dbYRaise", 3, "12"], ["kbSuitcase", 3, "30s / side"], ["kbFinisher2", 4, "rounds"]],
   ],
 ];
 
 // ---- Treadmill / return-to-running blocks ----
-// Runs on D2 (Tue) + D4 (Fri), never on back-to-back days; incline walks on D1, D3, D5 build the engine with low impact.
+// Runs on D2 (Tue) + D5 (Fri), never on back-to-back days; incline walks on D1 (Mon) + D4 (Thu). D3 (Wed) = Pilates, no treadmill.
 // met = average MET for the whole block (Compendium of Physical Activities 2024 values, weighted by time).
 const RUN = [
   { min: 24, met: 5.2, title: "Walk / Jog Intervals", steps: ["3 min brisk walk warm-up (3.3-3.5 mph)", "6 rounds: 1 min easy jog (4.3-4.8 mph) / 2 min brisk walk", "3 min easy walk cool-down"] },
@@ -169,8 +185,9 @@ const WALK = [
   { min: 20, met: 6.6, title: "Incline Intervals", steps: ["5 rounds: 3 min at 12% incline / 1 min at 3% (3.2-3.5 mph)"] },
   { min: 20, met: 6.8, title: "Incline Intervals", steps: ["5 rounds: 3 min at 12-15% incline / 1 min at 3% (3.3-3.5 mph)"] },
 ];
-const RUN_DAYS = [1, 3]; // day index 1 = D2, 3 = D4
+const RUN_DAYS = [1, 4]; // day index 1 = D2 (Tue), 4 = D5 (Fri)
 function cardioFor(week, dayIdx) {
+  if (dayIdx === PILATES_DAY) return null;
   const isRun = RUN_DAYS.includes(dayIdx);
   const b = (isRun ? RUN : WALK)[week - 1];
   let steps = b.steps;
