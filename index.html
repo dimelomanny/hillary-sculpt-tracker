@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SCULPT // Hillary</title>
+<meta name="description" content="Hillary's 8-week sculpt + return-to-running plan and workout tracker. Black, red, and unbothered.">
+<meta name="theme-color" content="#060608">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SCULPT">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="flash"></div>
+<header id="hud">
+  <div class="stats">
+    <div><span class="lbl">Session</span><span class="val" id="stSession">0:00</span></div>
+    <div><span class="lbl">In sets</span><span class="val" id="stWork">0:00</span></div>
+    <div><span class="lbl">Treadmill</span><span class="val" id="stCardio">0:00</span></div>
+    <div><span class="lbl">kcal est.</span><span class="val red" id="stKcal">0</span></div>
+  </div>
+  <div class="progress"><div id="progFill"></div></div>
+  <div class="progtext"><span id="progText">0 of 0 sets</span><span id="progPct">0%</span></div>
+  <div id="restBanner" class="rest hidden">
+    <div class="restinfo"><div id="restLabel" class="restlabel"></div><div class="restclock"><span id="restClock">0:00</span><small id="restTarget"></small></div></div>
+    <button class="btn" data-act="rest30">+30s</button>
+    <button class="btn" data-act="skipRest">Skip</button>
+  </div>
+  <div id="activeNote" class="activenote hidden"></div>
+  <div class="row">
+    <button class="btn primary" data-act="toggleSession" id="btnSession">Start session</button>
+    <button class="btn" data-act="finish" id="btnFinish">Finish &amp; log</button>
+    <button class="btn" data-act="reset" id="btnReset">Reset</button>
+  </div>
+</header>
+
+<main>
+  <div class="hero">
+    <div class="eyebrow">8 weeks · 5 days · 4 rotations</div>
+    <h1>SCULPT <span class="slash">//</span> <span class="who">Hillary</span></h1>
+    <p class="tag">Snatched waist. Sculpted glutes. Running again. <b>Zero apologies.</b></p>
+  </div>
+
+  <section class="pilates">
+    <div class="kicker">The week</div>
+    <div class="weekgrid">
+      <div><b>Mon</b>D1</div><div><b>Tue</b>D2</div><div class="pil"><b>Wed</b>Hot Pilates</div><div><b>Thu</b>D3</div><div><b>Fri</b>D4</div><div><b>Sat</b>D5</div><div class="off"><b>Sun</b>Rest</div>
+    </div>
+    <p class="small"><b>Hot-mat Pilates → Wednesday.</b> It splits five training days into 2 + 3, lands 48 h after Monday's heavy legs and the day after an upper-body day, and isn't a heavy load on her hips the day before Thursday's glute/hamstring session. Sunday stays full rest so her core, hip flexors and legs are fresh for Monday. Runs are on Tue + Fri (never back-to-back); Mon/Thu/Sat finish with incline walks.</p>
+    <p class="small muted">Hot room tip: 500-750 ml water with electrolytes before and after; if her legs feel flat Thursday, keep Pilates gentler that week.</p>
+    <div class="row pilrow">
+      <label class="field inline">Minutes <input id="pilMin" type="number" inputmode="numeric" min="10" max="180"></label>
+      <button class="btn ghost" data-act="pilates">Log Pilates session</button>
+    </div>
+    <p id="pilMsg" class="muted small"></p>
+  </section>
+
+  <section>
+    <div id="weekSeg"></div>
+    <div class="seg days" id="daySeg"></div>
+    <h2 id="dayTitle" class="daytitle"></h2>
+    <p id="dayText" class="muted small"></p>
+  </section>
+
+  <section>
+    <h2>Muscles worked</h2>
+    <div class="legend"><span><i class="dot p"></i>Primary</span><span><i class="dot s"></i>Secondary</span></div>
+    <div id="bodyMap"></div>
+    <p id="mapText" class="muted small"></p>
+  </section>
+
+  <section>
+    <h2>Today's work</h2>
+    <p class="muted small">Warm up: 5 min easy walk, then 1-2 light ramp-up sets on the first two moves. Tap Start when a set begins and the check when it's done; the rest timer starts itself and beeps + flashes red when it's time. Treadmill block is last.</p>
+    <div id="exList"></div>
+  </section>
+
+  <section id="histSec">
+    <h2>Session history</h2>
+    <div id="histWrap"></div>
+    <div class="row">
+      <button class="btn ghost" data-act="export">Export backup (JSON)</button>
+      <button class="btn ghost" data-act="import">Import backup</button>
+      <button class="btn ghost" data-act="clearHist" id="btnClearHist">Clear history</button>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+    </div>
+    <p id="ioMsg" class="muted small"></p>
+  </section>
+
+  <section>
+    <h2>Weekly sets per muscle</h2>
+    <p class="muted small" id="volCaption"></p>
+    <div id="volChart"></div>
+  </section>
+
+  <section>
+    <h2>Calorie estimate</h2>
+    <div class="profile">
+      <label class="field">Weight (lb)<input id="pfW" type="number" inputmode="decimal" min="70" max="400"></label>
+      <label class="field">Height (in)<input id="pfH" type="number" inputmode="decimal" min="48" max="84"></label>
+      <label class="field">Age<input id="pfA" type="number" inputmode="numeric" min="14" max="90"></label>
+    </div>
+    <p id="calibText" class="small"></p>
+    <p class="muted small">How it works: resting burn from the Mifflin-St Jeor equation (female), divided by 24 = her personal kcal per MET-hour. Lifting time counts at 5.0 MET in sets and 1.75 MET between them; the treadmill block uses its own MET (5.0-8.0 depending on the week, from the Compendium of Physical Activities), timed if she uses the treadmill timer or the planned minutes if she just checks it off. Update weight as it changes. It's an estimate, not a lab number.</p>
+  </section>
+
+  <section>
+    <h2>How the plan works</h2>
+    <ul class="plain">
+      <li><b>Split:</b> D1 Glutes &amp; Quads · D2 Back, Shoulders &amp; Arms · D3 Glutes &amp; Hamstrings · D4 Push, Posture &amp; Core · D5 Full-Body Sculpt &amp; Kettlebell. Glutes 3×/week, upper body 2-3×.</li>
+      <li><b>Biweekly rotation:</b> exercises stay the same for each 2-week phase so Week B can beat Week A, then rotate fresh in Weeks 3, 5 and 7.</li>
+      <li><b>Progression:</b> Week A finds the weights (2-3 reps in the tank). Week B beats them; from Week 4 on the first move of each day gets an extra set.</li>
+      <li><b>Return to running:</b> W1-2 walk/jog (1 min jog : 2 min walk) → W3-4 2-3 min jogs → W5-6 5-8 min blocks up to 15 min continuous → W7-8 20-25 min continuous easy runs. If anything hurts, repeat the week.</li>
+      <li><b>Her banned move stays banned:</b> no box or bench climbing anywhere. Single-leg work comes from split squats, reverse and curtsy lunges, and single-leg hip thrusts and RDLs.</li>
+    </ul>
+    <div class="note"><b>Fat loss + toned muscle:</b> a modest deficit of about 300-500 kcal/day below maintenance, roughly 110-140 g protein a day (0.8-1 g per lb of body weight), and 7+ hours of sleep. Expect about 0.5-1 lb a week down while strength goes up. General guidance, not medical advice.</div>
+    <p class="muted small">No account, no sign-in: progress saves on this phone only. Export a backup now and then.</p>
+  </section>
+</main>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
